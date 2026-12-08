@@ -42,6 +42,16 @@ app.use((_req, res, next) => {
 
 app.use('/uploads', express.static(UPLOAD_DIR));
 
+app.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    service: 'CivicConnect Backend API',
+    status: 'running',
+    health: '/api/health',
+    docs: 'Deploy the React frontend (frontend/) as a Render Static Site with VITE_API_URL pointing to <this-url>/api.',
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
