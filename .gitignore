@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables (never commit secrets)
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Local development database fallback
+backend/.local-mongo/
+
+# Frontend production build
+frontend/dist/
+
+# User-uploaded evidence images (keep seeded sample SVGs)
+backend/uploads/cc-*
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

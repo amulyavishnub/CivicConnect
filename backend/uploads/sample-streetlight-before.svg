@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+  <rect width="800" height="480" fill="#fef3c7" />
+  <rect x="32" y="32" width="736" height="416" rx="18" fill="#ffffff" stroke="#d97706" stroke-width="4" />
+  <rect x="64" y="64" width="240" height="42" rx="8" fill="#d97706" />
+  <text x="184" y="92" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="middle">BEFORE REPAIR</text>
+  <circle cx="400" cy="235" r="78" fill="#fef3c7" stroke="#d97706" stroke-width="5" />
+  <path d="M370 235 L392 258 L434 212" fill="none" stroke="#d97706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="400" y="360" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#0f172a" text-anchor="middle">Malfunctioning Streetlight Pole #42</text>
+  <text x="400" y="398" font-family="Arial, sans-serif" font-size="15" fill="#475569" text-anchor="middle">CivicConnect Verified Photographic Evidence</text>
+</svg>
