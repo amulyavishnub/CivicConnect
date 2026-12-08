@@ -7,8 +7,9 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 process.env.NODE_ENV = 'test';
 
 const app = require('../src/app');
-const { seedDatabase } = require('../src/utils/seed');
+const { seedDatabase, ensureSeededIfEmpty } = require('../src/utils/seed');
 const Complaint = require('../src/models/Complaint');
+const SystemSetting = require('../src/models/SystemSetting');
 
 // Minimal valid 1x1 PNG buffer for Multer upload tests
 const TINY_PNG_BUFFER = Buffer.from(
@@ -316,5 +317,34 @@ describe('CivicConnect Full-Stack API Integration Tests', () => {
     assert.equal(analyticsRes.statusCode, 200);
     assert.ok(analyticsRes.body.summary.total >= 11);
     assert.ok(analyticsRes.body.departmentPerformance.length >= 5);
+  });
+
+  it('TC-15: Idempotent SystemSetting upsert and repeat seeding preserve existing settings without E11000', async () => {
+    // Customize existing settings via Admin API
+    const updateRes = await request(app)
+      .put('/api/settings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ duplicateRadiusMeters: 625, supportEmail: 'custom@civicconnect.gov' });
+    assert.equal(updateRes.statusCode, 200);
+    assert.equal(updateRes.body.settings.duplicateRadiusMeters, 625);
+
+    // Concurrent getSettings() calls must not fail or overwrite custom settings
+    const [s1, s2, s3] = await Promise.all([
+      SystemSetting.getSettings(),
+      SystemSetting.getSettings(),
+      SystemSetting.getSettings(),
+    ]);
+    assert.equal(s1.duplicateRadiusMeters, 625);
+    assert.equal(s2.supportEmail, 'custom@civicconnect.gov');
+    assert.equal(String(s1._id), String(s3._id));
+
+    // Re-running non-destructive seed & ensureSeededIfEmpty must not throw E11000 or reset settings
+    await seedDatabase({ clearExisting: false });
+    await ensureSeededIfEmpty();
+
+    const afterSeed = await SystemSetting.getSettings();
+    assert.equal(afterSeed.duplicateRadiusMeters, 625);
+    assert.equal(afterSeed.supportEmail, 'custom@civicconnect.gov');
+    assert.equal(await SystemSetting.countDocuments({ key: 'global' }), 1);
   });
 });

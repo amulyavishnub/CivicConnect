@@ -22,12 +22,13 @@
 | **TC-11** | Notifications Retrieval & Read Status | `GET /api/notifications` and `PUT /api/notifications/:id/read` for citizen | `200 OK` listing alert for complaint; `readStatus` updated to `true` | Alert retrieved and marked `readStatus: true` (53.7ms) | **PASS** |
 | **TC-12** | Citizen Feedback & Rating | `POST /api/feedback` with rating `5` and comment on resolved complaint | `201 Created` saving rating `5` | Feedback persisted with rating `5` (43.5ms) | **PASS** |
 | **TC-13** | Citizen Complaint Reopen Workflow | `POST /api/complaints/:id/reopen` with valid reason | `200 OK`, status set to `"Reopened"`, `reopenHistory` recorded | Status changed to `"Reopened"` with 1 history entry (61.8ms) | **PASS** |
-| **TC-14** | Admin Department Creation, SLA Escalation & Analytics | Create department `UFC`, backdate deadline & trigger `/escalate`, fetch `/analytics/dashboard` | `201` dept created; `escalatedCount >= 1`; live KPIs & dept scorecard returned | All 3 admin operations succeeded (`201`/`200`) with live DB stats (224.0ms) | **PASS** |
+| **TC-14** | Admin Department Creation, SLA Escalation & Analytics | Create department `UFC`, backdate deadline & trigger `/escalate`, fetch `/analytics/dashboard` | `201` dept created; `escalatedCount >= 1`; live KPIs & dept scorecard returned | All 3 admin operations succeeded (`201`/`200`) with live DB stats (41.6ms) | **PASS** |
+| **TC-15** | Idempotent `SystemSetting` Upsert & Repeat Seeding | Customize settings, run 3 concurrent `getSettings()`, `seedDatabase({ clearExisting: false })`, and `ensureSeededIfEmpty()` | Zero `E11000` errors; single `{ key: "global" }` doc preserved with custom values | All concurrent reads & repeat seeds succeeded; custom settings preserved (88.2ms) | **PASS** |
 
 ## 3. Automated Execution Summary
 - **Total Suites:** 1
-- **Total Tests:** 14
-- **Passed:** 14
+- **Total Tests:** 15
+- **Passed:** 15
 - **Failed:** 0
 - **Skipped:** 0
-- **Total Duration:** 15,090.16 ms
+- **Total Duration:** 13,390.15 ms

@@ -46,11 +46,30 @@ const systemSettingSchema = new mongoose.Schema(
 );
 
 systemSettingSchema.statics.getSettings = async function getSettings() {
-  let doc = await this.findOne({ key: 'global' });
-  if (!doc) {
-    doc = await this.create({ key: 'global' });
-  }
-  return doc;
+  return this.findOneAndUpdate(
+    { key: 'global' },
+    {
+      $setOnInsert: {
+        key: 'global',
+        duplicateRadiusMeters: 350,
+        autoEscalateEnabled: true,
+        slaHoursByPriority: {
+          Critical: 12,
+          High: 24,
+          Medium: 72,
+          Low: 120,
+        },
+        maxImagesPerUpload: 5,
+        smartCategorizationEnabled: true,
+        platformName: 'CivicConnect Municipal Portal',
+        supportEmail: 'support@civicconnect.gov',
+      },
+    },
+    {
+      upsert: true,
+      new: true,
+    }
+  );
 };
 
 module.exports = mongoose.model('SystemSetting', systemSettingSchema);

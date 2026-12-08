@@ -72,7 +72,21 @@ function createSampleSvgImages() {
   }
 }
 
-async function seedDatabase({ clearExisting = true } = {}) {
+async function findOrCreateUser(userData) {
+  const email = userData.email.toLowerCase().trim();
+  const existing = await User.findOne({ email });
+  if (existing) return existing;
+  try {
+    return await User.create({ ...userData, email });
+  } catch (err) {
+    if (err.code === 11000) {
+      return User.findOne({ email });
+    }
+    throw err;
+  }
+}
+
+async function seedDatabase({ clearExisting = false } = {}) {
   createSampleSvgImages();
 
   if (clearExisting) {
@@ -87,12 +101,7 @@ async function seedDatabase({ clearExisting = true } = {}) {
     ]);
   }
 
-  await SystemSetting.create({
-    key: 'global',
-    duplicateRadiusMeters: 350,
-    autoEscalateEnabled: true,
-    slaHoursByPriority: { Critical: 12, High: 24, Medium: 72, Low: 120 },
-  });
+  await SystemSetting.getSettings();
 
   // 1. Departments
   const deptData = [
@@ -138,11 +147,19 @@ async function seedDatabase({ clearExisting = true } = {}) {
     },
   ];
 
-  const departments = await Department.insertMany(deptData);
+  const departments = [];
+  for (const dept of deptData) {
+    const doc = await Department.findOneAndUpdate(
+      { code: dept.code },
+      { $setOnInsert: dept },
+      { upsert: true, new: true }
+    );
+    departments.push(doc);
+  }
   const deptByCode = Object.fromEntries(departments.map((d) => [d.code, d]));
 
   // 2. Categories (9 core civic categories)
-  const categories = await Category.insertMany([
+  const categoryPayloads = [
     {
       name: 'Road Damage & Potholes',
       description: 'Damaged road surfaces, potholes, broken sidewalks, and uneven pavement.',
@@ -224,10 +241,20 @@ async function seedDatabase({ clearExisting = true } = {}) {
       color: '#10b981',
       icon: 'Trees',
     },
-  ]);
+  ];
+
+  const categories = [];
+  for (const cat of categoryPayloads) {
+    const doc = await Category.findOneAndUpdate(
+      { name: cat.name },
+      { $setOnInsert: cat },
+      { upsert: true, new: true }
+    );
+    categories.push(doc);
+  }
 
   // 3. Users (1 Admin, 5 Authorities, 4 Citizens)
-  const admin = await User.create({
+  const admin = await findOrCreateUser({
     fullName: 'Dr. Arvind Deshmukh',
     email: 'admin@civicconnect.gov',
     password: 'Password123!',
@@ -277,7 +304,7 @@ async function seedDatabase({ clearExisting = true } = {}) {
 
   const authorities = [];
   for (const spec of authoritySpecs) {
-    const authUser = await User.create({
+    const authUser = await findOrCreateUser({
       ...spec,
       password: 'Password123!',
       role: 'authority',
@@ -319,7 +346,7 @@ async function seedDatabase({ clearExisting = true } = {}) {
 
   for (const cSpec of citizenSpecs) {
     citizens.push(
-      await User.create({
+      await findOrCreateUser({
         ...cSpec,
         password: 'Password123!',
         role: 'citizen',
@@ -575,10 +602,18 @@ async function seedDatabase({ clearExisting = true } = {}) {
     },
   ];
 
-  const createdComplaints = await Complaint.insertMany(complaintPayloads);
+  const createdComplaints = [];
+  for (const payload of complaintPayloads) {
+    const doc = await Complaint.findOneAndUpdate(
+      { complaintId: payload.complaintId },
+      { $setOnInsert: payload },
+      { upsert: true, new: true }
+    );
+    createdComplaints.push(doc);
+  }
 
   // 5. Feedback for resolved complaints
-  await Feedback.insertMany([
+  const feedbackPayloads = [
     {
       complaintId: createdComplaints[0]._id,
       citizenId: citizens[0]._id,
@@ -597,10 +632,17 @@ async function seedDatabase({ clearExisting = true } = {}) {
       rating: 5,
       comments: 'Glass shards were cleared the very next morning. Great civic service.',
     },
-  ]);
+  ];
+  for (const fb of feedbackPayloads) {
+    await Feedback.findOneAndUpdate(
+      { complaintId: fb.complaintId },
+      { $setOnInsert: fb },
+      { upsert: true, new: true }
+    );
+  }
 
   // 6. Notifications
-  await Notification.insertMany([
+  const notificationPayloads = [
     {
       userId: citizens[0]._id,
       type: 'resolution',
@@ -641,7 +683,14 @@ async function seedDatabase({ clearExisting = true } = {}) {
       message: 'New Critical priority complaint CC-2026-1005E5 reported in Traffic Signal Malfunction.',
       readStatus: false,
     },
-  ]);
+  ];
+  for (const notif of notificationPayloads) {
+    await Notification.findOneAndUpdate(
+      { userId: notif.userId, complaintCode: notif.complaintCode, type: notif.type },
+      { $setOnInsert: notif },
+      { upsert: true, new: true }
+    );
+  }
 
   console.log(`Seeded ${departments.length} departments, ${categories.length} categories, ${createdComplaints.length} complaints, and demo accounts.`);
 }
@@ -657,8 +706,9 @@ async function ensureSeededIfEmpty() {
 if (require.main === module) {
   (async () => {
     try {
+      const shouldReset = process.argv.includes('--reset');
       await connectDB();
-      await seedDatabase({ clearExisting: true });
+      await seedDatabase({ clearExisting: shouldReset });
       await disconnectDB();
       console.log('Database seeding completed successfully.');
       process.exit(0);
