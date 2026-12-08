@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
 const path = require('path');
 const env = require('./config/env');
 const errorHandler = require('./middleware/errorHandler');
@@ -40,17 +41,15 @@ app.use((_req, res, next) => {
   next();
 });
 
+const FRONTEND_DIST_DIR = path.resolve(__dirname, '../../frontend/dist');
+const FRONTEND_INDEX_FILE = path.join(FRONTEND_DIST_DIR, 'index.html');
+const hasFrontendBuild = () => fs.existsSync(FRONTEND_INDEX_FILE);
+
 app.use('/uploads', express.static(UPLOAD_DIR));
 
-app.get('/', (_req, res) => {
-  res.json({
-    success: true,
-    service: 'CivicConnect Backend API',
-    status: 'running',
-    health: '/api/health',
-    docs: 'Deploy the React frontend (frontend/) as a Render Static Site with VITE_API_URL pointing to <this-url>/api.',
-  });
-});
+if (hasFrontendBuild()) {
+  app.use(express.static(FRONTEND_DIST_DIR));
+}
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -72,6 +71,21 @@ app.use('/api/settings', settingsRoutes);
 
 app.use('/api/*', (_req, res) => {
   res.status(404).json({ success: false, message: 'API endpoint not found.' });
+});
+
+app.get('*', (req, res, next) => {
+  if (hasFrontendBuild()) {
+    return res.sendFile(FRONTEND_INDEX_FILE);
+  }
+  if (req.path === '/') {
+    return res.json({
+      success: true,
+      service: 'CivicConnect Backend API',
+      status: 'running',
+      health: '/api/health',
+    });
+  }
+  return next();
 });
 
 app.use(errorHandler);
